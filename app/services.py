@@ -80,7 +80,10 @@ def listar_eventos():
     ]
 
 
-def comprar_ingresso(payload: ComprarIngressoDTO) -> IngressoDTO:
+def comprar_ingresso(
+    payload: ComprarIngressoDTO,
+    proprietario_id: str
+) -> IngressoDTO:
     """Emite um ingresso e decrementa uma vaga do evento."""
 
     with conectar() as conexao:
@@ -113,6 +116,7 @@ def comprar_ingresso(payload: ComprarIngressoDTO) -> IngressoDTO:
             INSERT INTO ingressos (
                 id_ingresso,
                 evento_id,
+                proprietario_id,
                 comprador_nome,
                 comprador_cpf,
                 comprador_email,
@@ -120,11 +124,12 @@ def comprar_ingresso(payload: ComprarIngressoDTO) -> IngressoDTO:
                 status,
                 data_emissao
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 id_ingresso,
                 payload.evento_id,
+                proprietario_id,
                 payload.comprador_nome,
                 payload.comprador_cpf,
                 str(payload.comprador_email),
@@ -223,8 +228,12 @@ def realizar_checkin(payload: CheckinDTO) -> CheckinRespostaDTO:
     )
 
 
-def consultar_ingresso(id_ingresso: str) -> IngressoDTO:
-    """Consulta um ingresso pelo identificador único."""
+
+def consultar_ingresso(
+    id_ingresso: str,
+    proprietario_id: str
+) -> IngressoDTO:
+    """Consulta um ingresso pertencente ao comprador autenticado."""
 
     with conectar() as conexao:
         ingresso = conexao.execute(
@@ -240,11 +249,13 @@ def consultar_ingresso(id_ingresso: str) -> IngressoDTO:
             JOIN eventos AS e
                 ON i.evento_id = e.id_evento
             WHERE i.id_ingresso = ?
+                AND i.proprietario_id = ?
             """,
-            (id_ingresso,)
+            (id_ingresso, proprietario_id)
         ).fetchone()
 
     if ingresso is None:
         raise ValueError("INGRESSO_NAO_ENCONTRADO")
 
     return IngressoDTO(**dict(ingresso))
+

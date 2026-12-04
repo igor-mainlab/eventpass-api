@@ -5,6 +5,13 @@ from app.main import app
 from app.database import conectar
 
 client = TestClient(app)
+HEADERS_COMPRADOR = {
+    "X-API-Key": "chave-teste-cliente-a"
+}
+
+HEADERS_PORTARIA = {
+    "X-API-Key": "chave-teste-portaria-01"
+}
 
 
 def test_checkin_ingresso():
@@ -23,7 +30,8 @@ def test_checkin_ingresso():
 
     resposta_compra = client.post(
         "/api/v1/ingressos",
-        json=dados_compra
+        json=dados_compra,
+        headers=HEADERS_COMPRADOR
     )
 
     assert resposta_compra.status_code == 201
@@ -39,7 +47,8 @@ def test_checkin_ingresso():
     # Primeiro check-in: acesso liberado.
     primeira_resposta = client.post(
         "/api/v1/checkin",
-        json=dados_checkin
+        json=dados_checkin,
+        headers=HEADERS_PORTARIA
     )
 
     assert primeira_resposta.status_code == 200
@@ -53,7 +62,8 @@ def test_checkin_ingresso():
     # Segundo check-in: acesso negado.
     segunda_resposta = client.post(
         "/api/v1/checkin",
-        json=dados_checkin
+        json=dados_checkin,
+        headers=HEADERS_PORTARIA
     )
 
     assert segunda_resposta.status_code == 409
@@ -77,7 +87,8 @@ def test_checkin_hash_inexistente():
 
     resposta = client.post(
         "/api/v1/checkin",
-        json=dados_checkin
+        json=dados_checkin,
+        headers=HEADERS_PORTARIA
     )
 
     assert resposta.status_code == 404
@@ -104,7 +115,8 @@ def test_checkin_ingresso_cancelado():
 
     resposta_compra = client.post(
         "/api/v1/ingressos",
-        json=dados_compra
+        json=dados_compra,
+        headers=HEADERS_COMPRADOR
     )
 
     assert resposta_compra.status_code == 201
@@ -122,14 +134,16 @@ def test_checkin_ingresso_cancelado():
             (ingresso["id_ingresso"],)
         )
 
-    # Tenta realizar o check-in.
+    # Tenta realizar o check-in.    
     resposta = client.post(
         "/api/v1/checkin",
         json={
             "qrcode_hash": ingresso["qrcode_hash"],
             "portaria_id": "PORTAL-TESTE"
-        }
+        },
+        headers=HEADERS_PORTARIA
     )
+
 
     assert resposta.status_code == 409
 

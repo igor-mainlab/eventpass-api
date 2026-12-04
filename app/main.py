@@ -1,8 +1,10 @@
+import os
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.schemas import (
     EventoDTO,
@@ -20,14 +22,45 @@ from app.services import (
     consultar_ingresso
 )
 
+from app.security import (
+    Identidade,
+    exigir_comprador,
+    exigir_portaria
+)
+
 app = FastAPI(
     title="EventPass API",
     description="API RESTful para gestão de eventos e ingressos virtuais.",
-    version="1.0.0"
+    version="2.0.0"
+)
+
+# Configuração das origens permitidas pelo CORS.
+origens_permitidas = [
+    origem.strip()
+    for origem in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:3000"
+    ).split(",")
+    if origem.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origens_permitidas,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=[
+        "Content-Type",
+        "Authorization",
+        "X-API-Key"
+    ],
+    max_age=3600
 )
 
 
+
 @app.get("/")
+@app.get("/api/v1/health", tags=["Healthcheck"])
 def pagina_inicial():
     """
     Endpoint inicial para verificar o funcionamento da API.
@@ -68,6 +101,14 @@ def obter_eventos():
             "model": ErroPadronizadoDTO,
             "description": "Evento sem vagas disponíveis."
         },
+        401: {
+            "model": ErroPadronizadoDTO,
+            "description": "Credencial ausente ou inválida."
+        },
+        403: {
+            "model": ErroPadronizadoDTO,
+            "description": "Operação não autorizada."
+        },
         404: {
             "model": ErroPadronizadoDTO,
             "description": "Evento não encontrado."
@@ -78,11 +119,17 @@ def obter_eventos():
         }
     }
 )
-def emitir_ingresso(payload: ComprarIngressoDTO):
+def emitir_ingresso(
+    payload: ComprarIngressoDTO,
+    identidade: Identidade = Depends(exigir_comprador)
+):
     """Recebe os dados do comprador e emite um ingresso."""
 
     try:
-        return comprar_ingresso(payload)
+        return comprar_ingresso(
+            payload,
+            proprietario_id=identidade.id_cliente
+        )
 
     except ValueError as erro:
         codigo = str(erro)
@@ -118,6 +165,14 @@ def emitir_ingresso(payload: ComprarIngressoDTO):
     summary="Validar entrada de ingresso",
     description="Valida um ingresso e impede sua reutilização.",
     responses={
+        401: {
+            "model": ErroPadronizadoDTO,
+            "description": "Credencial ausente ou inválida."
+        },
+        403: {
+            "model": ErroPadronizadoDTO,
+            "description": "Operação não autorizada."
+        },
         404: {
             "model": ErroPadronizadoDTO,
             "description": "Ingresso não encontrado."
@@ -132,7 +187,10 @@ def emitir_ingresso(payload: ComprarIngressoDTO):
         }
     }
 )
-def validar_entrada(payload: CheckinDTO):
+def validar_entrada(
+    payload: CheckinDTO,
+    identidade: Identidade = Depends(exigir_portaria)
+):
     """Valida o ingresso apresentado na portaria."""
 
     try:
@@ -181,6 +239,14 @@ def validar_entrada(payload: CheckinDTO):
     summary="Consultar ingresso pelo identificador",
     description="Retorna os dados e o status atual de um ingresso.",
     responses={
+        401: {
+            "model": ErroPadronizadoDTO,
+            "description": "Credencial ausente ou inválida."
+        },
+        403: {
+            "model": ErroPadronizadoDTO,
+            "description": "Operação não autorizada."
+        },
         404: {
             "model": ErroPadronizadoDTO,
             "description": "Ingresso não encontrado."
@@ -191,11 +257,17 @@ def validar_entrada(payload: CheckinDTO):
         }
     }
 )
-def obter_ingresso(id_ingresso: str):
+def obter_ingresso(
+    id_ingresso: str,
+    identidade: Identidade = Depends(exigir_comprador)
+):
     """Consulta um ingresso pelo identificador único."""
 
     try:
-        return consultar_ingresso(id_ingresso)
+        return consultar_ingresso(
+            id_ingresso,
+            proprietario_id=identidade.id_cliente
+        )
 
     except ValueError as erro:
         codigo = str(erro)

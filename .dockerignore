@@ -1,0 +1,48 @@
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# Cache e arquivos compilados do Python
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Variaveis de ambiente e segredos
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Controle de versao
+.git/
+.gitignore
+
+# Configuracoes de editores
+.vscode/
+.idea/
+
+# Bancos de dados locais
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite3
+
+# Testes e documentacao
+tests/
+README.md
+*.postman_collection.json
+*.postman_environment.json
+
+# Imagens, evidencias e outros arquivos
+*.png
+*.jpg
+*.jpeg
+*.pdf
+*.zip
+*.log

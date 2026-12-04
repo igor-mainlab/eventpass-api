@@ -17,9 +17,11 @@ eventpass.db-*
 *.log
 *.tmp
 
+
 # Variáveis de ambiente e segredos
 .env
 .env.*
+!.env.example
 
 # Configurações locais do editor
 .vscode/

@@ -43,6 +43,7 @@ def inicializar_banco():
             CREATE TABLE IF NOT EXISTS ingressos (
                 id_ingresso TEXT PRIMARY KEY,
                 evento_id TEXT NOT NULL,
+                proprietario_id TEXT,
                 comprador_nome TEXT NOT NULL,
                 comprador_cpf TEXT NOT NULL,
                 comprador_email TEXT NOT NULL,
@@ -67,5 +68,30 @@ def inicializar_banco():
                     REFERENCES ingressos(id_ingresso)
             )
         """)
+        # Migração do banco de dados para o Marco 2.
+        # Adiciona a identificação do proprietário do ingresso.
+        colunas_ingressos = {
+            coluna["name"]
+            for coluna in conexao.execute(
+                "PRAGMA table_info(ingressos)"
+            ).fetchall()
+        }
+
+        if "proprietario_id" not in colunas_ingressos:
+            conexao.execute(
+                """
+                ALTER TABLE ingressos
+                ADD COLUMN proprietario_id TEXT
+                """
+            )
+
+        # Índice para auxiliar consultas por proprietário.
+        conexao.execute(
+            """
+            CREATE INDEX IF NOT EXISTS
+            idx_ingressos_proprietario
+            ON ingressos (proprietario_id)
+            """
+        )
 
         conexao.commit()

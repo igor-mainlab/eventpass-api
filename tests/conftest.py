@@ -28,3 +28,26 @@ def banco_temporario(monkeypatch):
         cadastrar_eventos_iniciais()
 
         yield caminho
+
+
+@pytest.fixture(autouse=True)
+def credenciais_teste(monkeypatch):
+    """
+    Configura credenciais fictícias e isoladas
+    para os testes automatizados.
+    """
+
+    monkeypatch.setenv(
+        "API_KEY_CLIENTE_A",
+        "chave-teste-cliente-a"
+    )
+
+    monkeypatch.setenv(
+        "API_KEY_CLIENTE_B",
+        "chave-teste-cliente-b"
+    )
+
+    monkeypatch.setenv(
+        "API_KEY_PORTARIA_01",
+        "chave-teste-portaria-01"
+    )

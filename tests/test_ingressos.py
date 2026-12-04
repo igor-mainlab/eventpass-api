@@ -8,6 +8,9 @@ from app.database import conectar
 
 
 client = TestClient(app)
+HEADERS_COMPRADOR = {
+    "X-API-Key": "chave-teste-cliente-a"
+}
 
 
 def test_emitir_ingresso():
@@ -50,7 +53,8 @@ def test_emitir_ingresso():
 
     resposta = client.post(
         "/api/v1/ingressos",
-        json=dados
+        json=dados,
+        headers=HEADERS_COMPRADOR
     )
 
     assert resposta.status_code == 201
@@ -78,7 +82,8 @@ def test_emitir_ingresso_evento_inexistente():
 
     resposta = client.post(
         "/api/v1/ingressos",
-        json=dados
+        json=dados,
+        headers=HEADERS_COMPRADOR
     )
 
     assert resposta.status_code == 404
@@ -105,7 +110,8 @@ def test_emitir_ingresso_email_invalido():
 
     resposta = client.post(
         "/api/v1/ingressos",
-        json=dados
+        json=dados,
+        headers=HEADERS_COMPRADOR
     )
 
     assert resposta.status_code == 422
@@ -158,7 +164,8 @@ def test_emitir_ingresso_evento_sem_vagas():
 
     resposta = client.post(
         "/api/v1/ingressos",
-        json=dados
+        json=dados,
+        headers=HEADERS_COMPRADOR
     )
 
     assert resposta.status_code == 400
